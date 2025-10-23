@@ -24,109 +24,115 @@
 <body>
 <h1>贪吃蛇游戏（难度递增版）</h1>
 <canvas id="gameCanvas" width="400" height="400"></canvas>
+<button id="restartBtn" style="margin-top:10px; font-size:16px;">重新开始</button>
 <div id="score">得分: <span id="scoreValue">0</span></div>
 <script>
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
-  const gridSize = 20;
-  const canvasSize = 400;
-  let snake = [{x: 10, y: 10}];
-  let direction = {x: 0, y: -1};
-  let food = {
-    x: Math.floor(Math.random() * (canvasSize / gridSize)),
-    y: Math.floor(Math.random() * (canvasSize / gridSize))
-  };
-  let score = 0;
-  let gameOver = false;
-  let speed = 300; // 初始速度
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const gridSize = 20;
+const canvasSize = 400;
+let snake = [{x: 10, y: 10}];
+let direction = {x: 0, y: -1};
+let food = {
+  x: Math.floor(Math.random() * (canvasSize / gridSize)),
+  y: Math.floor(Math.random() * (canvasSize / gridSize))
+};
+let score = 0;
+let gameOver = false;
+let speed = 300;
 
-  function drawCell(x, y, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(x * gridSize, y * gridSize, gridSize - 2, gridSize - 2);
+function drawCell(x, y, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x * gridSize, y * gridSize, gridSize - 2, gridSize - 2);
+}
+
+function update() {
+  if (gameOver) return;
+  const head = {x: snake[0].x + direction.x, y: snake[0].y + direction.y};
+  if (head.x < 0 || head.y < 0 || head.x >= canvasSize / gridSize || head.y >= canvasSize / gridSize) {
+    endGame();
+    return;
   }
-
-  function update() {
-    if (gameOver) return;
-    const head = {x: snake[0].x + direction.x, y: snake[0].y + direction.y};
-
-    // 撞墙
-    if (head.x < 0 || head.y < 0 ||
-        head.x >= canvasSize / gridSize ||
-        head.y >= canvasSize / gridSize) {
+  for (const segment of snake) {
+    if (segment.x === head.x && segment.y === head.y) {
       endGame();
       return;
     }
-
-    // 撞到自己
-    for (const segment of snake) {
-      if (segment.x === head.x && segment.y === head.y) {
-        endGame();
-        return;
-      }
-    }
-
-    snake.unshift(head);
-
-    // 吃食物
-    if (head.x === food.x && head.y === food.y) {
-      score += 10;
-      document.getElementById('scoreValue').textContent = score;
-      food = {
-        x: Math.floor(Math.random() * (canvasSize / gridSize)),
-        y: Math.floor(Math.random() * (canvasSize / gridSize))
-      };
-      // 加快速度，最低50毫秒
-      if (speed > 50) {
-        speed -= 20;
-      }
-    } else {
-      snake.pop();
-    }
-
-    draw();
   }
-
-  function draw() {
-    ctx.clearRect(0, 0, canvasSize, canvasSize);
-    snake.forEach((segment, index) => {
-      drawCell(segment.x, segment.y, index === 0 ? '#4CAF50' : '#8BC34A');
-    });
-    drawCell(food.x, food.y, '#FF5252');
-  }
-
-  function endGame() {
-    gameOver = true;
-    ctx.fillStyle = '#000';
-    ctx.font = '24px Arial';
-    ctx.fillText('游戏结束！得分: ' + score, 50, 200);
-  }
-
-  document.addEventListener('keydown', (event) => {
-    switch(event.key) {
-      case 'ArrowUp':
-        if (direction.y !== 1) direction = {x: 0, y: -1};
-        break;
-      case 'ArrowDown':
-        if (direction.y !== -1) direction = {x: 0, y: 1};
-        break;
-      case 'ArrowLeft':
-        if (direction.x !== 1) direction = {x: -1, y: 0};
-        break;
-      case 'ArrowRight':
-        if (direction.x !== -1) direction = {x: 1, y: 0};
-        break;
+  snake.unshift(head);
+  if (head.x === food.x && head.y === food.y) {
+    score += 10;
+    document.getElementById('scoreValue').textContent = score;
+    food = {
+      x: Math.floor(Math.random() * (canvasSize / gridSize)),
+      y: Math.floor(Math.random() * (canvasSize / gridSize))
+    };
+    if (speed > 60) {
+      speed -= 20;
     }
-  });
-
-  function gameLoop() {
-    update();
-    if (!gameOver) {
-      setTimeout(gameLoop, speed);
-    }
+  } else {
+    snake.pop();
   }
-
   draw();
-  setTimeout(gameLoop, speed);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvasSize, canvasSize);
+  snake.forEach((segment, index) => {
+    drawCell(segment.x, segment.y, index === 0 ? '#4CAF50' : '#8BC34A');
+  });
+  drawCell(food.x, food.y, '#FF5252');
+}
+
+function endGame() {
+  gameOver = true;
+  ctx.fillStyle = '#000';
+  ctx.font = '24px Arial';
+  ctx.fillText('游戏结束！得分: ' + score, 50, 200);
+}
+
+function gameLoop() {
+  if (!gameOver) {
+    update();
+    setTimeout(gameLoop, speed);
+  }
+}
+
+document.addEventListener('keydown', (event) => {
+  switch (event.key) {
+    case 'ArrowUp':
+      if (direction.y !== 1) direction = {x: 0, y: -1};
+      break;
+    case 'ArrowDown':
+      if (direction.y !== -1) direction = {x: 0, y: 1};
+      break;
+    case 'ArrowLeft':
+      if (direction.x !== 1) direction = {x: -1, y: 0};
+      break;
+    case 'ArrowRight':
+      if (direction.x !== -1) direction = {x: 1, y: 0};
+      break;
+  }
+});
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+  snake = [{x: 10, y: 10}];
+  direction = {x: 0, y: -1};
+  food = {
+    x: Math.floor(Math.random() * (canvasSize / gridSize)),
+    y: Math.floor(Math.random() * (canvasSize / gridSize))
+  };
+  score = 0;
+  document.getElementById('scoreValue').textContent = score;
+  gameOver = false;
+  speed = 300;
+  ctx.clearRect(0, 0, canvasSize, canvasSize);
+  draw();
+  gameLoop();
+});
+
+draw();
+gameLoop();
 </script>
 </body>
 </html>
